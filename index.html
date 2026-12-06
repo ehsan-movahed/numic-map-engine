@@ -37,7 +37,7 @@ body{font-feature-settings:"ss01";background:var(--paper)}
 // Enable proper Arabic/Persian glyph shaping and RTL label rendering in MapLibre.
 maplibregl.setRTLTextPlugin("https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.js", null, true);
 const $=id=>document.getElementById(id);
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/bright',center:[50.2417,30.5958],zoom:14,attributionControl:true});
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[50.2417,30.5958],zoom:15,attributionControl:true,locale:{name:'fa',place:'fa',road:'fa',water:'fa',poi:'fa',transit:'fa'}});
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-left');
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 let marker=null,chosen=null;
