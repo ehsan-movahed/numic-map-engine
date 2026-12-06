@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>نومیک | نقشه هوشمند بهبهان</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.7.0/dist/maplibre-gl.css">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 @font-face{font-family:'Ray';src:url('./Ray%20Medium.ttf') format('truetype');font-weight:400 800;font-style:normal;font-display:swap}
@@ -48,6 +48,23 @@ $('copy').onclick=async()=>{if(!chosen){$('status').textContent='ابتدا نق
 $('locate').onclick=()=>{if(!navigator.geolocation){$('status').textContent='موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود.';return}$('status').textContent='درخواست موقعیت…';navigator.geolocation.getCurrentPosition(p=>{const{lng,lat}=p.coords;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat)},()=> $('status').textContent='موقعیت دریافت نشد؛ مجوز مرورگر را بررسی کنید.')};
 $('search').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;$('status').textContent='در حال جست‌وجو…';try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&country=Iran&city=Behbahan&q='+encodeURIComponent(q);const res=await fetch(url);const items=await res.json();if(!items.length){$('status').textContent='نتیجه‌ای یافت نشد. عبارت دیگری امتحان کنید.';return}const p=items[0],lng=+p.lon,lat=+p.lat;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat);new maplibregl.Popup().setLngLat([lng,lat]).setHTML('<div>'+String(p.display_name).replace(/[<>]/g,'')+'</div>').addTo(map)}catch{$('status').textContent='جست‌وجو موقتاً ناموفق بود؛ سرویس جست‌وجوی عمومی در دسترس نیست.'}});
 map.on('load',()=>{
+  // Apply the uploaded Ray font to map labels, not just the page UI.
+  // MapLibre GL JS 6.7+ supports font-faces with browser shaping.
+  try{
+    map.setFontFaces({'Ray Medium':[{
+      url:'https://raw.githubusercontent.com/ehsan-movahed/numic-map-engine/main/Ray%20Medium.ttf',
+      'unicode-range':['U+0600-06FF','U+0750-077F','U+08A0-08FF','U+FB50-FDFF','U+FE70-FEFF']
+    }]});
+    for(const layer of map.getStyle().layers){
+      if(layer.type!=='symbol'||!layer.layout||!layer.layout['text-field'])continue;
+      const existing=layer.layout['text-font'];
+      const fonts=Array.isArray(existing)&&existing.every(x=>typeof x==='string')?existing:[];
+      const fallback=fonts.filter(name=>name!=='Ray Medium');
+      map.setLayoutProperty(layer.id,'text-font',['Ray Medium',...fallback]);
+    }
+    console.info('Numic: Ray Medium configured for map label layers.');
+  }catch(err){console.error('Numic Ray map-font setup failed:',err);}
+
   // Google-Maps-inspired flat footprints: subtle grey building polygons, no extrusion.
   const style=map.getStyle();
   // Find the actual vector source in the active OpenFreeMap style rather than
