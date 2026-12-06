@@ -5,8 +5,8 @@
 <title>نومیک | نقشه هوشمند بهبهان</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 <style>
-@font-face{font-family:'Ray';src:url('./Ray%20Medium.ttf') format('truetype');font-weight:500; font-style:normal;font-display:swap}
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+@font-face{font-family:'Ray';src:url('./Ray%20Medium.ttf') format('truetype');font-weight:400 800;font-style:normal;font-display:swap}
 :root{font-family:'Ray',Vazirmatn,sans-serif;color:#203247;background:#f3f1e9}*{box-sizing:border-box}body{margin:0;direction:rtl;text-align:right}.shell{height:100dvh;display:grid;grid-template-rows:auto 1fr}.header{z-index:3;background:#fff;padding:13px 22px;display:flex;align-items:center;gap:20px;box-shadow:0 4px 20px #182a3810}.logo{font-size:24px;font-weight:800;color:#128b78;letter-spacing:-1px}.sub{font-size:12px;color:#84909c}.search{direction:rtl;text-align:right;flex:1;max-width:580px;border:1px solid #e8ece8;border-radius:15px;background:#f8faf8;padding:12px 16px;font:inherit;outline:none}.search:focus{border-color:#64b9a8}.pill{background:#e9f5f1;color:#167c6c;border-radius:30px;padding:8px 12px;font-size:12px}.stage{position:relative;min-height:0}#map{height:100%;width:100%;background:#e9e8df}.card{position:absolute;right:18px;top:18px;z-index:2;width:min(320px,calc(100% - 36px));background:#fff;border-radius:22px;padding:19px;box-shadow:0 12px 40px #20304420}.card h2{font-size:16px;margin:0 0 5px}.desc{font-size:12px;color:#758292;line-height:1.9}.coords{direction:ltr;text-align:left;font:12px ui-monospace,monospace;background:#f4f7f5;border-radius:12px;padding:12px;margin-top:12px;color:#425368}.btns{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:11px 14px;font:600 13px 'Ray',Vazirmatn,sans-serif;cursor:pointer;background:#148b77;color:white;margin-top:10px}.btn.secondary{background:#edf6f3;color:#167b6b}.status{font-size:11px;color:#7b8794;margin-top:10px;line-height:1.8}.legend{position:absolute;bottom:18px;right:18px;z-index:2;background:#ffffffed;border-radius:14px;padding:10px 13px;display:flex;gap:12px;font-size:11px;box-shadow:0 4px 16px #20304414}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px}.maplibregl-ctrl-attrib{direction:ltr;font-family:Arial}.maplibregl-popup-content{font-family:'Ray',Vazirmatn,sans-serif;direction:rtl;text-align:right;border-radius:12px;padding:12px}.maplibregl-popup-content *{direction:rtl;text-align:right}
 @media(max-width:650px){.header{padding:10px 13px;gap:10px;flex-wrap:wrap}.search{order:3;flex-basis:100%;max-width:none}.pill{margin-right:auto}.card{top:12px;right:12px;padding:14px;width:270px}.legend{bottom:12px;right:12px}}
 
@@ -42,20 +42,24 @@ const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.o
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-left');
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 let marker=null,chosen=null;
-function choose(lng,lat){chosen={lng,lat};if(!marker){marker=new maplibregl.Marker({color:'#148b77',draggable:true}).addTo(map);marker.on('dragend',()=>{const p=marker.getLngLat();choose(p.lng,p.lat)})}marker.setLngLat([lng,lat]);$('coords').textContent=lat.toFixed(6)+', '+lng.toFixed(6);$('status').textContent='نقطه انتخاب شده است. مختصات طول و عرض جغرافیایی آماده کپی یا ارسال به فرم ثبت هستند.'}
+function choose(lng,lat){chosen={lng,lat};if(!marker){marker=new maplibregl.Marker({color:'#148b77',draggable:true}).addTo(map);marker.on('dragend',()=>{const p=marker.getLngLat();choose(p.lng,p.lat)})}marker.setLngLat([lng,lat]);$('coords').textContent='X (طول): '+lng.toFixed(6)+'\nY (عرض): '+lat.toFixed(6);$('status').textContent='نقطه انتخاب شده است. مختصات طول و عرض جغرافیایی آماده کپی یا ارسال به فرم ثبت هستند.'}
 map.on('click',e=>choose(e.lngLat.lng,e.lngLat.lat));
-$('copy').onclick=async()=>{if(!chosen){$('status').textContent='ابتدا نقطه‌ای روی نقشه انتخاب کنید.';return}try{await navigator.clipboard.writeText(chosen.lat+','+chosen.lng);$('status').textContent='مختصات کپی شد.'}catch{$('status').textContent='دسترسی کپی در این مرورگر محدود است؛ مختصات را انتخاب و کپی کنید.'}};
+$('copy').onclick=async()=>{if(!chosen){$('status').textContent='ابتدا نقطه‌ای روی نقشه انتخاب کنید.';return}try{await navigator.clipboard.writeText('X='+chosen.lng.toFixed(6)+', Y='+chosen.lat.toFixed(6));$('status').textContent='مختصات کپی شد.'}catch{$('status').textContent='دسترسی کپی در این مرورگر محدود است؛ مختصات را انتخاب و کپی کنید.'}};
 $('locate').onclick=()=>{if(!navigator.geolocation){$('status').textContent='موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود.';return}$('status').textContent='درخواست موقعیت…';navigator.geolocation.getCurrentPosition(p=>{const{lng,lat}=p.coords;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat)},()=> $('status').textContent='موقعیت دریافت نشد؛ مجوز مرورگر را بررسی کنید.')};
 $('search').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;$('status').textContent='در حال جست‌وجو…';try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&country=Iran&city=Behbahan&q='+encodeURIComponent(q);const res=await fetch(url);const items=await res.json();if(!items.length){$('status').textContent='نتیجه‌ای یافت نشد. عبارت دیگری امتحان کنید.';return}const p=items[0],lng=+p.lon,lat=+p.lat;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat);new maplibregl.Popup().setLngLat([lng,lat]).setHTML('<div>'+String(p.display_name).replace(/[<>]/g,'')+'</div>').addTo(map)}catch{$('status').textContent='جست‌وجو موقتاً ناموفق بود؛ سرویس جست‌وجوی عمومی در دسترس نیست.'}});
 map.on('load',()=>{
   // Google-Maps-inspired flat footprints: subtle grey building polygons, no extrusion.
   const style=map.getStyle();
-  const sourceName=style.sources.openmaptiles?'openmaptiles':(style.sources.openfreemap?'openfreemap':null);
+  // Find the actual vector source in the active OpenFreeMap style rather than
+  // assuming a hard-coded source id.
+  const vectorSource=Object.entries(style.sources||{}).find(([id,s])=>s.type==='vector' && (s.url||s.tiles));
   const firstSymbol=style.layers.find(l=>l.type==='symbol');
-  if(sourceName){
-    map.addLayer({id:'numic-building-footprints',type:'fill',source:sourceName,'source-layer':'building',minzoom:14,
-      paint:{'fill-color':'#e1e4e9','fill-opacity':0.94,'fill-outline-color':'#c9ced6'}},
-      firstSymbol?firstSymbol.id:undefined);
+  if(vectorSource && !map.getLayer('numic-building-footprints')){
+    try{
+      map.addLayer({id:'numic-building-footprints',type:'fill',source:vectorSource[0],'source-layer':'building',minzoom:14,
+        paint:{'fill-color':['interpolate',['linear'],['zoom'],14,'#e8eaed',17,'#d9dde2',19,'#cfd4da'],'fill-opacity':0.88,'fill-outline-color':'#bfc6ce'}},
+        firstSymbol?firstSymbol.id:undefined);
+    }catch(err){console.warn('Numic building footprint overlay unavailable; base style buildings retained.',err);}
   }
   // Preserve original label sizing while improving legibility at close zoom.
   for(const layer of map.getStyle().layers){
