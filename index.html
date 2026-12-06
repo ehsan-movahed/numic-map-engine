@@ -30,7 +30,7 @@ body{font-feature-settings:"ss01";background:var(--paper)}
 @media(max-width:650px){.header{padding:12px 14px;gap:12px}.logo{font-size:22px}.search{order:3;flex-basis:100%;max-width:none;border-radius:14px}.pill{margin-right:auto;font-size:11px}.card{top:12px;right:12px;width:min(300px,calc(100% - 24px));padding:16px;border-radius:20px}.card h2{font-size:15px}.desc{font-size:11.5px}.legend{gap:9px;bottom:12px;right:12px;font-size:10px;padding:9px 11px}}
 </style></head>
 <body><main class="shell"><header class="header"><div><div class="logo">نومیک</div><div class="sub">نقشه شهری بهبهان</div></div><input id="search" class="search" placeholder="جست‌وجوی نام مکان یا کسب‌وکار…" aria-label="جستجو"><span class="pill">انتخاب موقعیت</span></header>
-<section class="stage"><div id="map"></div><aside class="card"><h2>موقعیت کسب‌وکار</h2><div class="desc">روی نقشه کلیک کنید یا نشان را جابه‌جا کنید تا مختصات دقیق محل انتخاب شود.</div><div class="coords" id="coords">No location selected</div><div class="btns"><button class="btn" id="copy">کپی مختصات</button><button class="btn secondary" id="locate">موقعیت من</button></div><div class="status" id="status">داده‌های نقشه از OpenFreeMap و OpenStreetMap دریافت می‌شوند. برای ثبت دائمی، اتصال Supabase در مرحله تنظیم امن انجام می‌شود.</div></aside>
+<section class="stage"><div id="map"></div><aside class="card"><h2>موقعیت کسب‌وکار</h2><div class="desc">روی نقشه کلیک کنید یا نشان را جابه‌جا کنید تا مختصات دقیق محل انتخاب شود.</div><div class="coords" id="coords">No location selected</div><div class="btns"><button class="btn" id="copy">کپی مختصات</button><button class="btn secondary" id="locate">موقعیت من</button><button class="btn secondary" id="toggle3d">نمای سه‌بعدی</button></div><div class="status" id="status">داده‌های نقشه از OpenFreeMap و OpenStreetMap دریافت می‌شوند. برای ثبت دائمی، اتصال Supabase در مرحله تنظیم امن انجام می‌شود.</div></aside>
 <div class="legend"><span><i class="dot" style="background:#6bb8a2"></i>فضای سبز</span><span><i class="dot" style="background:#e7b878"></i>ساختمان</span><span><i class="dot" style="background:#8ea6c4"></i>مکان‌های شهری</span></div></section></main>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
 <script>
@@ -44,17 +44,33 @@ let marker=null,chosen=null;
 function choose(lng,lat){chosen={lng,lat};if(!marker){marker=new maplibregl.Marker({color:'#148b77',draggable:true}).addTo(map);marker.on('dragend',()=>{const p=marker.getLngLat();choose(p.lng,p.lat)})}marker.setLngLat([lng,lat]);$('coords').textContent=lat.toFixed(6)+', '+lng.toFixed(6);$('status').textContent='نقطه انتخاب شده است. مختصات طول و عرض جغرافیایی آماده کپی یا ارسال به فرم ثبت هستند.'}
 map.on('click',e=>choose(e.lngLat.lng,e.lngLat.lat));
 $('copy').onclick=async()=>{if(!chosen){$('status').textContent='ابتدا نقطه‌ای روی نقشه انتخاب کنید.';return}try{await navigator.clipboard.writeText(chosen.lat+','+chosen.lng);$('status').textContent='مختصات کپی شد.'}catch{$('status').textContent='دسترسی کپی در این مرورگر محدود است؛ مختصات را انتخاب و کپی کنید.'}};
+let is3d=false;
+$('toggle3d').onclick=()=>{is3d=!is3d;map.easeTo({pitch:is3d?52:0,bearing:is3d?-12:0,duration:850});$('toggle3d').textContent=is3d?'نمای دوبعدی':'نمای سه‌بعدی';};
 $('locate').onclick=()=>{if(!navigator.geolocation){$('status').textContent='موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود.';return}$('status').textContent='درخواست موقعیت…';navigator.geolocation.getCurrentPosition(p=>{const{lng,lat}=p.coords;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat)},()=> $('status').textContent='موقعیت دریافت نشد؛ مجوز مرورگر را بررسی کنید.')};
 $('search').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;$('status').textContent='در حال جست‌وجو…';try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&country=Iran&city=Behbahan&q='+encodeURIComponent(q);const res=await fetch(url);const items=await res.json();if(!items.length){$('status').textContent='نتیجه‌ای یافت نشد. عبارت دیگری امتحان کنید.';return}const p=items[0],lng=+p.lon,lat=+p.lat;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat);new maplibregl.Popup().setLngLat([lng,lat]).setHTML('<div>'+String(p.display_name).replace(/[<>]/g,'')+'</div>').addTo(map)}catch{$('status').textContent='جست‌وجو موقتاً ناموفق بود؛ سرویس جست‌وجوی عمومی در دسترس نیست.'}});
 map.on('load',()=>{
-  // Preserve each layer's original label sizing, but gently scale it up with zoom
-  // so labels remain legible instead of appearing to shrink at closer levels.
+  // Soft 3D building extrusions, using OpenFreeMap/OpenMapTiles height attributes.
+  const styleLayers=map.getStyle().layers;
+  const firstSymbol=styleLayers.find(l=>l.type==='symbol');
+  const buildingSource=map.getStyle().sources.openmaptiles?'openmaptiles':(map.getStyle().sources.openfreemap?'openfreemap':null);
+  if(buildingSource){
+    map.addLayer({id:'numic-building-volume',type:'fill-extrusion',source:buildingSource,'source-layer':'building',minzoom:14.5,
+      filter:['all',['!=',['get','render_height'],null],['>', ['get','render_height'],0]],
+      paint:{
+        'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],5],0,'#e8dfd0',8,'#d9cbb7',22,'#c9b9a4',60,'#b5a18b'],
+        'fill-extrusion-height':['coalesce',['get','render_height'],4],
+        'fill-extrusion-base':['coalesce',['get','render_min_height'],0],
+        'fill-extrusion-opacity':0.94,
+        'fill-extrusion-vertical-gradient':true
+      }},firstSymbol?firstSymbol.id:undefined);
+  }
+  // Preserve original label sizing while improving legibility at close zoom.
   for(const layer of map.getStyle().layers){
     if(layer.type!=='symbol'||!layer.layout||!layer.layout['text-field'])continue;
     const base=layer.layout['text-size'];
-    if(base===undefined)continue;
+    if(base===undefined||layer.id==='numic-building-volume')continue;
     map.setLayoutProperty(layer.id,'text-size',['*',base,['interpolate',['linear'],['zoom'],12,1,15,1.12,18,1.26]]);
   }
-  $('status').textContent='نقشه بارگذاری شد. انتخاب نقطه و جست‌وجوی مکان فعال است.';
+  $('status').textContent='نقشه بارگذاری شد. ساختمان‌های حجمی در زوم نزدیک نمایش داده می‌شوند.';
 });
 </script></body></html>
