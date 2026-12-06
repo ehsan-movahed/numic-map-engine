@@ -46,5 +46,15 @@ map.on('click',e=>choose(e.lngLat.lng,e.lngLat.lat));
 $('copy').onclick=async()=>{if(!chosen){$('status').textContent='ابتدا نقطه‌ای روی نقشه انتخاب کنید.';return}try{await navigator.clipboard.writeText(chosen.lat+','+chosen.lng);$('status').textContent='مختصات کپی شد.'}catch{$('status').textContent='دسترسی کپی در این مرورگر محدود است؛ مختصات را انتخاب و کپی کنید.'}};
 $('locate').onclick=()=>{if(!navigator.geolocation){$('status').textContent='موقعیت‌یابی در این مرورگر پشتیبانی نمی‌شود.';return}$('status').textContent='درخواست موقعیت…';navigator.geolocation.getCurrentPosition(p=>{const{lng,lat}=p.coords;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat)},()=> $('status').textContent='موقعیت دریافت نشد؛ مجوز مرورگر را بررسی کنید.')};
 $('search').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;const q=e.target.value.trim();if(!q)return;$('status').textContent='در حال جست‌وجو…';try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&country=Iran&city=Behbahan&q='+encodeURIComponent(q);const res=await fetch(url);const items=await res.json();if(!items.length){$('status').textContent='نتیجه‌ای یافت نشد. عبارت دیگری امتحان کنید.';return}const p=items[0],lng=+p.lon,lat=+p.lat;map.flyTo({center:[lng,lat],zoom:17});choose(lng,lat);new maplibregl.Popup().setLngLat([lng,lat]).setHTML('<div>'+String(p.display_name).replace(/[<>]/g,'')+'</div>').addTo(map)}catch{$('status').textContent='جست‌وجو موقتاً ناموفق بود؛ سرویس جست‌وجوی عمومی در دسترس نیست.'}});
-map.on('load',()=>{$('status').textContent='نقشه بارگذاری شد. انتخاب نقطه و جست‌وجوی مکان فعال است.'});
+map.on('load',()=>{
+  // Preserve each layer's original label sizing, but gently scale it up with zoom
+  // so labels remain legible instead of appearing to shrink at closer levels.
+  for(const layer of map.getStyle().layers){
+    if(layer.type!=='symbol'||!layer.layout||!layer.layout['text-field'])continue;
+    const base=layer.layout['text-size'];
+    if(base===undefined)continue;
+    map.setLayoutProperty(layer.id,'text-size',['*',base,['interpolate',['linear'],['zoom'],12,1,15,1.12,18,1.26]]);
+  }
+  $('status').textContent='نقشه بارگذاری شد. انتخاب نقطه و جست‌وجوی مکان فعال است.';
+});
 </script></body></html>
