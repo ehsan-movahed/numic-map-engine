@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نومیک | نقشه بهبهان</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{font-family:Vazirmatn, sans-serif;color:#263548;background:#f5f3ec}
+*{box-sizing:border-box}body{margin:0}.app{height:100vh;display:grid;grid-template-rows:auto 1fr}.top{z-index:2;background:#fff;padding:14px 20px;box-shadow:0 3px 18px #20334a12;display:flex;align-items:center;gap:18px;flex-wrap:wrap}.brand{font-weight:800;font-size:22px;color:#178c78}.hint{color:#64748b;font-size:13px}.search{flex:1;min-width:200px;border:1px solid #e5e9e8;border-radius:14px;padding:12px 15px;font:inherit;background:#f8faf9}.mapwrap{position:relative;min-height:0}#map{height:100%;width:100%}.panel{position:absolute;z-index:1;right:18px;top:18px;background:#fff;border-radius:18px;padding:16px;width:min(300px,calc(100% - 36px));box-shadow:0 8px 30px #25364a20}.panel h3{margin:0 0 8px;font-size:15px}.coords{direction:ltr;text-align:left;font:12px ui-monospace,monospace;color:#475569;background:#f4f7f6;border-radius:9px;padding:10px;overflow-wrap:anywhere}.btn{font:inherit;border:0;border-radius:12px;background:#168c78;color:#fff;padding:10px 14px;cursor:pointer;margin-top:10px}.status{font-size:12px;color:#6b7280;margin-top:8px}.maplibregl-ctrl-attrib{font-family:Arial,sans-serif;direction:ltr}
+</style></head><body><main class="app"><header class="top"><div><div class="brand">نومیک</div><div class="hint">نقشه شهری بهبهان · انتخاب موقعیت</div></div><input id="search" class="search" placeholder="جست‌وجوی مکان (در نسخه پایه نمایشی)" aria-label="جستجو"><span class="hint">برای ثبت موقعیت، روی نقشه کلیک کنید</span></header><section class="mapwrap"><div id="map"></div><aside class="panel"><h3>موقعیت کسب‌وکار</h3><div class="hint">روی نقشه بزنید تا نشان محل قرار گیرد.</div><div id="coords" class="coords">مختصات انتخاب نشده</div><button id="copy" class="btn">کپی مختصات</button><button id="locate" class="btn" style="background:#e8f4f1;color:#167b6b">موقعیت فعلی من</button><div class="status" id="status">نقشه با داده‌های OpenStreetMap بارگذاری می‌شود.</div></aside></section></main>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/bright',center:[50.2417,30.5958],zoom:14,pitch:0, attributionControl:true});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:false}),'bottom-left');
+let marker=null,selected=null;
+function setPoint(lng,lat){selected={lng,lat};if(marker)marker.remove();marker=new maplibregl.Marker({color:'#159782'}).setLngLat([lng,lat]).addTo(map);document.getElementById('coords').textContent=lat.toFixed(6)+', '+lng.toFixed(6);document.getElementById('status').textContent='موقعیت انتخاب شد؛ آماده انتقال مختصات به فرم ثبت کسب‌وکار.'}
+map.on('click',e=>setPoint(e.lngLat.lng,e.lngLat.lat));
+document.getElementById('copy').onclick=async()=>{if(!selected){status.textContent='ابتدا نقطه‌ای روی نقشه انتخاب کنید.';return}try{await navigator.clipboard.writeText(selected.lat+','+selected.lng);status.textContent='مختصات کپی شد.'}catch{status.textContent='کپی خودکار ممکن نیست؛ مختصات را دستی بردارید.'}};
+document.getElementById('locate').onclick=()=>{if(!navigator.geolocation){status.textContent='مرورگر موقعیت‌یابی را پشتیبانی نمی‌کند.';return}status.textContent='در حال دریافت موقعیت…';navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.longitude,p.coords.latitude];map.flyTo({center:c,zoom:17});setPoint(c[0],c[1])},()=>status.textContent='اجازه موقعیت‌یابی داده نشد یا در دسترس نیست.')};
+map.on('load',()=>{document.getElementById('status').textContent='نقشه آماده است. کلیک کنید و مختصات را انتخاب کنید.'});
+</script></body></html>
